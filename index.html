@@ -125,6 +125,9 @@
   .p-meal { flex:1; min-height:0; padding:2mm 2.2mm; border-top:.25mm dashed var(--pl); overflow:hidden; }
   .p-meals .p-meal:first-child { border-top:none; }
   .p-label { font-size:6.5pt; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--pa); margin-bottom:1mm; }
+  .p-tm { display:inline-block; width:3.2mm; height:3.2mm; margin-left:1.2mm; vertical-align:-0.5mm; color:var(--pm); }
+  .p-tm svg { width:100%; height:100%; display:block; }
+  .p-prep { font-size:7.5pt; line-height:1.25; color:var(--pd); font-weight:600; margin-bottom:1mm; }
   .p-name { font-family:'Fraunces', Georgia, serif; font-size:10pt; font-weight:500; line-height:1.2; color:#2f3a2a; }
   .p-note { font-size:7.5pt; font-style:italic; color:#7a7a70; margin-top:1mm; line-height:1.25; }
   .p-out { font-size:8.5pt; font-style:italic; color:#8a8a80; }
@@ -214,6 +217,7 @@
           <h3 class="font-bold text-sage-700"><i class="fa-solid fa-wand-magic-sparkles text-terra-400 mr-1"></i> Remplissage</h3>
           <label class="flex items-center gap-2 cursor-pointer"><input id="optOverwrite" type="checkbox" class="accent-sage-500 w-4 h-4"> Remplacer les cases déjà remplies <span class="text-xs text-sage-500">(sauf verrouillées)</span></label>
           <label class="flex items-center gap-2 cursor-pointer"><input id="optLeftover" type="checkbox" class="accent-sage-500 w-4 h-4"> Restes du soir → déjeuner du lendemain</label>
+          <label class="flex items-center gap-2 cursor-pointer flex-wrap"><input id="optQuick" type="checkbox" class="accent-sage-500 w-4 h-4"> Plats rapides en semaine (lun–ven), moins de <input id="optQuickMax" type="number" min="5" max="180" class="field !w-16 !py-0.5"> min</label>
         </div>
         <div class="space-y-2">
           <h3 class="font-bold text-sage-700"><i class="fa-solid fa-table-list text-terra-400 mr-1"></i> Repas affichés</h3>
@@ -264,6 +268,11 @@
       <div class="flex flex-wrap items-center justify-between gap-3 mb-1">
         <h2 class="font-display text-xl font-bold text-sage-700"><i class="fa-solid fa-book-open text-terra-400 mr-2"></i>Mes repas</h2>
         <button id="btnAutoLib" class="btn bg-sage-500 hover:bg-sage-600 text-white shadow-sm"><i class="fa-solid fa-wand-magic-sparkles"></i> Remplir la semaine avec mes repas</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 mb-2 text-sm text-sage-700">
+        <button id="btnTmIdeas" type="button" class="btn bg-white border border-sage-300 text-sage-700 hover:bg-sage-50 py-1.5 text-xs">🍲 Ajouter des idées Thermomix</button>
+        <label class="flex items-center gap-2 cursor-pointer text-xs"><input id="libTmOnly" type="checkbox" class="accent-sage-500 w-4 h-4"> Voir seulement mes plats Thermomix</label>
+        <span class="text-xs text-sage-500">Le bouton 🍲 d'un plat le marque « Thermomix » ; le crayon permet d'ajouter le lien Cookidoo, la durée et vos notes. Dans « Règles », choisissez #thermomix pour en prévoir au moins quelques-uns par semaine.</span>
       </div>
       <p class="text-xs text-sage-600 mb-1 leading-relaxed">
         Un repas par ligne (collez-les ou importez un fichier .txt / .csv). Format complet :
@@ -340,6 +349,10 @@
     <section>
       <p class="text-xs text-sage-500 mb-2"><i class="fa-solid fa-grip-vertical"></i> Glissez la poignée d'un repas sur un autre pour les échanger (ordinateur) · <i class="fa-solid fa-lock"></i> verrouille un repas · le menu sous le jour permet de marquer « dehors ».</p>
       <div id="planner" class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7"></div>
+      <div id="prepBox" class="hidden mt-4 rounded-2xl bg-cream-100 border border-cream-200 p-4 text-sm text-sage-700">
+        <h3 class="font-bold"><i class="fa-solid fa-bowl-food text-terra-400 mr-1"></i> À préparer à l'avance</h3>
+        <ul id="prepList" class="mt-1 list-disc pl-5 space-y-0.5"></ul>
+      </div>
     </section>
 
     <!-- Courses + Notes -->
@@ -357,6 +370,14 @@
           <label class="flex items-center gap-2">Pour <input id="optPeople" type="number" min="1" max="12" class="field !w-16 !py-1"> personnes</label>
           <label class="flex items-center gap-2 cursor-pointer"><input id="optAutoShop" type="checkbox" class="accent-sage-500 w-4 h-4"> Mise à jour automatique depuis le planning</label>
         </div>
+        <div class="mb-3">
+          <p class="text-xs font-bold text-sage-600">🏠 Déjà à la maison (jamais ajouté aux courses)</p>
+          <ul id="pantryList" class="flex flex-wrap gap-2 mt-1.5"></ul>
+          <form id="pantryForm" class="flex gap-2 mt-2">
+            <input id="pantryInput" class="field !py-1" placeholder="ex : farine, œufs, bouillon…" maxlength="40" autocomplete="off">
+            <button class="btn bg-sage-500 hover:bg-sage-600 text-white shrink-0 py-1.5" type="submit"><i class="fa-solid fa-plus"></i></button>
+          </form>
+        </div>
         <p class="text-xs text-sage-500 mb-3">Les ingrédients des plats classiques sont proposés automatiquement (quantités adaptées au nombre de personnes). Vos propres ingrédients ont toujours la priorité. Vos ajouts manuels restent dans la liste.</p>
         <form id="shopForm" class="flex gap-2 mb-3">
           <input id="shopInput" class="field" placeholder="Ajouter un élément (ex : lait, 6 yaourts…)" maxlength="60" autocomplete="off">
@@ -370,6 +391,12 @@
         <h2 class="font-display text-xl font-bold text-sage-700 mb-3"><i class="fa-solid fa-pen-to-square text-terra-400 mr-2"></i>Notes de la semaine</h2>
         <textarea id="weekNotes" rows="7" class="field resize-none" placeholder="Rappels, invités, budget, sorties…" maxlength="400"></textarea>
       </div>
+    </section>
+
+    <!-- Statistiques -->
+    <section class="bg-white rounded-3xl border border-sage-200 p-5 shadow-sm">
+      <h2 class="font-display text-xl font-bold text-sage-700"><i class="fa-solid fa-chart-simple text-terra-400 mr-2"></i>Statistiques</h2>
+      <div id="statsBox" class="mt-2 text-sage-700"></div>
     </section>
 
     <!-- Historique -->
@@ -500,9 +527,11 @@
            'Moules-frites', 'Curry de crevettes', 'Fish & chips maison', 'Tartare de saumon', 'Dos de lieu à la crème', 'Sardines grillées et salade']
   };
   const BREAKFAST_IDEAS = ['Porridge aux fruits rouges', 'Tartines beurre-confiture', 'Yaourt grec, granola et miel', 'Pancakes à la banane',
-                           'Œufs au plat et pain grillé', 'Smoothie bowl', 'Pain perdu', 'Fromage blanc et fruits frais'];
+                           'Œufs au plat et pain grillé', 'Smoothie bowl', 'Pain perdu', 'Fromage blanc et fruits frais',
+                           'Crêpes maison (pâte faite la veille)', 'Brioche maison', 'Yaourt maison et fruits'];
   const SNACK_IDEAS = ["Pomme et poignée d'amandes", 'Yaourt nature', 'Carrés de chocolat noir', 'Houmous et bâtonnets de légumes',
-                       'Fruit de saison', 'Compote maison', 'Barre de céréales maison', 'Fromage et raisins'];
+                       'Fruit de saison', 'Compote maison', 'Barre de céréales maison', 'Fromage et raisins',
+                       'Gâteau au yaourt maison', 'Smoothie maison', 'Glace express aux fruits', 'Cookies maison'];
 
   // Anniversaires de la famille (modifiables dans l'application)
   const DEFAULT_BIRTHDAYS = [{ name: 'Théo', d: 30, m: 12 }, { name: 'Tom', d: 17, m: 7 }, { name: 'Pauline', d: 1, m: 6 }, { name: 'Pierrick', d: 8, m: 8 }];
@@ -529,7 +558,8 @@
     return { breakfast: false, snack: false, leftoverLunch: true, overwrite: false,
              theme: 'sauge', orientation: 'landscape', shopPage: false,
              people: 4, autoShop: true,
-             deco: 'auto', birthdays: DEFAULT_BIRTHDAYS.map(b => Object.assign({}, b)) };
+             deco: 'auto', birthdays: DEFAULT_BIRTHDAYS.map(b => Object.assign({}, b)),
+             quickWeek: false, quickMax: 30, pantry: [] };
   }
   function newWeek() { return { meals: {}, notes: '', shopping: [], out: {}, avoid: {} }; }
   function defaultState() {
@@ -607,6 +637,13 @@
     if (!Array.isArray(a)) return [];
     return a.map(s => String(s).trim().slice(0, 60)).filter(Boolean).slice(0, 40);
   }
+  const PREP_VALUES = ['', 'veille', 'dimanche'];
+  function cleanUrl(u) {
+    const t = String(u || '').trim().slice(0, 400);
+    return /^https?:\/\/[^\s<>"']+$/i.test(t) ? t : '';
+  }
+  const cleanMin = v => Math.max(0, Math.min(600, Math.round(Number(v)) || 0));
+  const isTM = item => !!item && item.tags.includes('thermomix');
   function normLib(arr) {
     if (!Array.isArray(arr)) return [];
     const seen = new Set(), out = [];
@@ -615,7 +652,9 @@
       const name = String(x.name || '').trim().slice(0, 60);
       if (!name || seen.has(norm(name))) return;
       seen.add(norm(name));
-      out.push({ name, two: !!x.two, fav: !!x.fav, tags: cleanTags(x.tags), ing: cleanList(x.ing) });
+      out.push({ name, two: !!x.two, fav: !!x.fav, tags: cleanTags(x.tags), ing: cleanList(x.ing),
+                 url: cleanUrl(x.url), min: cleanMin(x.min), prep: PREP_VALUES.includes(x.prep) ? x.prep : '',
+                 note: String(x.note || '').trim().slice(0, 200) });
     });
     return out;
   }
@@ -654,6 +693,8 @@
     d.people = Math.max(1, Math.min(12, Math.round(d.people) || 4));
     d.birthdays = Array.isArray(o.birthdays) ? normBirthdays(o.birthdays) : DEFAULT_BIRTHDAYS.map(b => Object.assign({}, b));
     if (d.deco !== 'auto' && d.deco !== 'none' && !DECOS[d.deco]) d.deco = 'auto';
+    d.pantry = Array.isArray(o.pantry) ? cleanList(o.pantry).slice(0, 30) : [];
+    d.quickMax = Math.max(5, Math.min(180, Math.round(d.quickMax) || 30));
     s.options = d;
     const lib = p.library && typeof p.library === 'object' ? p.library : {};
     s.library = { lunch: normLib(lib.lunch), dinner: normLib(lib.dinner) };
@@ -882,6 +923,7 @@
               '<button type="button" data-act="note" ' + ids + ' class="w-6 h-6 rounded-lg text-sage-500 hover:bg-sage-100" title="Ajouter une note"><i class="fa-regular fa-note-sticky text-xs"></i></button>' +
               (di < 6 ? '<button type="button" data-act="copy" ' + ids + ' class="w-6 h-6 rounded-lg text-sage-500 hover:bg-sage-100" title="' + copyTitle + '"><i class="fa-regular fa-copy text-xs"></i></button>' : '') +
               '<button type="button" data-act="erase" ' + ids + ' class="w-6 h-6 rounded-lg text-sage-400 hover:bg-terra-100 hover:text-terra-600" title="Vider cette case"><i class="fa-solid fa-xmark text-xs"></i></button>' +
+              '<span data-info="' + di + '|' + m.key + '" class="flex items-center gap-1.5 text-[11px] text-sage-500 ml-1 min-w-0"></span>' +
             '</div>' +
             '<div data-notewrap="' + di + '-' + m.key + '" class="mt-1.5 hidden">' +
               '<input class="field note-field" data-field="note" ' + ids + ' placeholder="Note rapide (ex : préparer la veille)" maxlength="80" autocomplete="off">' +
@@ -903,6 +945,57 @@
         root.querySelector('[data-notewrap="' + inp.dataset.day + '-' + inp.dataset.meal + '"]').classList.remove('hidden');
       }
     });
+    refreshAllInfo();
+  }
+
+  // Petites infos sous un plat du planning : 🍲 Thermomix, durée, préparation, lien de la recette
+  function refreshInfo(di, key) {
+    const box = document.querySelector('[data-info="' + di + '|' + key + '"]');
+    if (!box) return;
+    box.innerHTML = '';
+    if (key !== 'lunch' && key !== 'dinner') return;
+    const name = getMeal(di, key).name.trim();
+    const it = name ? findLibItem(name, key) : null;
+    if (!it) return;
+    if (isTM(it)) box.appendChild(el('span', '', '🍲'));
+    if (it.min) box.appendChild(el('span', 'whitespace-nowrap', '⏱ ' + it.min + ' min'));
+    if (it.prep) box.appendChild(el('span', 'whitespace-nowrap', '🥣 ' + (it.prep === 'veille' ? 'veille' : 'dim.')));
+    if (it.url) {
+      const a = el('a', 'underline text-sage-600 hover:text-terra-600', 'Recette');
+      a.href = it.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      box.appendChild(a);
+    }
+    box.title = it.note || '';
+  }
+  function refreshAllInfo() {
+    for (let di = 0; di < 7; di++) ['lunch', 'dinner'].forEach(k => refreshInfo(di, k));
+    renderPrep();
+  }
+
+  // Rappels « à préparer à l'avance » de la semaine affichée
+  function prepReminders() {
+    const out = [], w = wk();
+    for (let di = 0; di < 7; di++) ['lunch', 'dinner'].forEach(type => {
+      if (isOut(di, type)) return;
+      const m = getMeal(di, type), name = m.name.trim();
+      if (!name || m.rest) return;
+      const it = findLibItem(name, type);
+      if (!it || !it.prep) return;
+      const when = DAYS[di] + (type === 'lunch' ? ' midi' : ' soir');
+      if (it.prep === 'dimanche') out.push({ order: -1, text: 'Dimanche : préparer ' + name + ' (pour ' + when.toLowerCase() + ')' });
+      else out.push({ order: di, text: (di === 0 ? 'Dimanche' : DAYS[di - 1]) + ' : préparer ' + name + ' (pour ' + when.toLowerCase() + ')' });
+    });
+    return out.sort((a, b) => a.order - b.order).map(x => x.text);
+  }
+  function renderPrep() {
+    renderStats();
+    const box = $('prepBox');
+    if (!box) return;
+    const list = prepReminders();
+    box.classList.toggle('hidden', !list.length);
+    const ul = $('prepList');
+    ul.innerHTML = '';
+    list.forEach(t => ul.appendChild(el('li', '', t)));
   }
 
   // Événements délégués sur le planning (saisie, focus, boutons, glisser-déposer)
@@ -917,6 +1010,7 @@
       setMeal(day, meal, t.dataset.field, t.value);
       // Le nom a été modifié à la main : ce n'est plus un « reste »
       if (t.dataset.field === 'name' && getMeal(day, meal).rest) setMeal(day, meal, 'rest', false);
+      if (t.dataset.field === 'name') { refreshInfo(day, meal); renderPrep(); }
     });
 
     root.addEventListener('focusin', e => {
@@ -947,6 +1041,7 @@
         setMeal(day, meal, 'name', idea);
         if (getMeal(day, meal).rest) setMeal(day, meal, 'rest', false);
         nameInput.value = idea;
+        refreshInfo(day, meal); renderPrep();
       } else if (act === 'note') {
         wrap.classList.toggle('hidden');
         if (!wrap.classList.contains('hidden')) noteInput.focus();
@@ -1033,7 +1128,7 @@
     if (!head) return null;
 
     const ing = cleanList(ingStr.split(','));
-    return { name: head.slice(0, 60), two, fav: false, tags: cleanTags(tags), ing };
+    return { name: head.slice(0, 60), two, fav: false, tags: cleanTags(tags), ing, url: '', min: 0, prep: '', note: '' };
   }
 
   // Ajoute les lignes d'un texte à la bibliothèque. Renvoie { added, updated }
@@ -1101,9 +1196,44 @@
     }
 
     box.append(l1, l2);
+
+    const l3 = el('label', 'block');
+    l3.appendChild(el('span', 'font-bold text-sage-600', 'Lien de la recette (Cookidoo, site…)'));
+    const i3 = el('input', 'field mt-1');
+    i3.type = 'url'; i3.maxLength = 400; i3.placeholder = 'https://cookidoo.fr/recipes/recipe/fr-FR/…'; i3.value = item.url;
+    i3.addEventListener('input', () => { item.url = cleanUrl(i3.value); save(); refreshAllInfo(); });
+    l3.appendChild(i3);
+
+    const l4 = el('div', 'flex gap-2');
+    const l4a = el('label', 'block flex-1');
+    l4a.appendChild(el('span', 'font-bold text-sage-600', 'Durée (minutes)'));
+    const i4 = el('input', 'field mt-1');
+    i4.type = 'number'; i4.min = '0'; i4.max = '600'; i4.placeholder = '30'; i4.value = item.min || '';
+    i4.addEventListener('input', () => { item.min = cleanMin(i4.value); save(); refreshAllInfo(); });
+    l4a.appendChild(i4);
+    const l4b = el('label', 'block flex-1');
+    l4b.appendChild(el('span', 'font-bold text-sage-600', 'À préparer'));
+    const i5 = el('select', 'field mt-1');
+    [['', 'Le jour même'], ['veille', 'La veille'], ['dimanche', 'Le dimanche (avant la semaine)']].forEach(o => {
+      const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; i5.appendChild(op);
+    });
+    i5.value = item.prep;
+    i5.addEventListener('change', () => { item.prep = PREP_VALUES.includes(i5.value) ? i5.value : ''; save(); refreshAllInfo(); });
+    l4b.appendChild(i5);
+    l4.append(l4a, l4b);
+
+    const l6 = el('label', 'block sm:col-span-2');
+    l6.appendChild(el('span', 'font-bold text-sage-600', 'Mes notes sur cette recette'));
+    const i6 = el('input', 'field mt-1');
+    i6.maxLength = 200; i6.placeholder = 'ex : moins de sel, ×1,5 pour 6 personnes, vitesse 4'; i6.value = item.note;
+    i6.addEventListener('input', () => { item.note = i6.value.trim().slice(0, 200); save(); });
+    l6.appendChild(i6);
+
+    box.append(l3, l4, l6);
     return box;
   }
 
+  let libTmOnly = false;
   function renderLibrary() {
     const w = wk();
     ['lunch', 'dinner'].forEach(type => {
@@ -1113,7 +1243,10 @@
       $('cnt-' + type).textContent = list.length ? '(' + list.length + ')' : '';
       if (!list.length) { ul.appendChild(el('li', 'text-sm italic text-sage-500', 'Aucun repas importé.')); return; }
 
+      let shown = 0;
       list.forEach((item, i) => {
+        if (libTmOnly && !isTM(item)) return;
+        shown++;
         const li = el('li', 'bg-white border border-sage-100 rounded-xl px-3 py-1.5');
         const top = el('div', 'flex items-center gap-1.5 flex-wrap');
 
@@ -1123,6 +1256,22 @@
           () => { item.fav = !item.fav; save(); renderLibrary(); }));
 
         top.appendChild(el('span', 'flex-1 text-sm min-w-[6rem]', item.name));
+        if (item.min) top.appendChild(el('span', 'text-[11px] text-sage-500', '⏱ ' + item.min + ' min'));
+        if (item.prep) top.appendChild(el('span', 'text-[11px] text-sage-500', '🥣 ' + (item.prep === 'veille' ? 'la veille' : 'dimanche')));
+        if (item.url) {
+          const a = el('a', 'text-sage-500 hover:text-terra-600 px-1', '');
+          a.appendChild(el('i', 'fa-solid fa-arrow-up-right-from-square text-xs'));
+          a.href = item.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = 'Ouvrir la recette';
+          top.appendChild(a);
+        }
+        const tm = el('button', 'text-[11px] font-bold px-2 py-0.5 rounded-full border ' +
+          (isTM(item) ? 'bg-sage-500 border-sage-500 text-white' : 'bg-white border-sage-300 text-sage-500 hover:bg-sage-100'), '🍲');
+        tm.type = 'button'; tm.title = isTM(item) ? 'Plat Thermomix (cliquer pour retirer)' : 'Marquer comme plat Thermomix';
+        tm.addEventListener('click', () => {
+          item.tags = isTM(item) ? item.tags.filter(t => t !== 'thermomix') : item.tags.concat('thermomix');
+          save(); renderLibrary(); renderRules(); refreshAllInfo();
+        });
+        top.appendChild(tm);
 
         const chips = el('span', 'flex gap-1 flex-wrap');
         fillChips(chips, item);
@@ -1157,6 +1306,7 @@
         if (libOpen.has(okey)) li.appendChild(buildEditPanel(item, chips));
         ul.appendChild(li);
       });
+      if (!shown) ul.appendChild(el('li', 'text-sm italic text-sage-500', 'Aucun plat Thermomix ici. Utilisez le bouton 🍲 d\'un plat pour l\'ajouter.'));
     });
   }
 
@@ -1192,7 +1342,38 @@
       });
     });
     $('btnAutoLib').addEventListener('click', autoFill);
+    $('libTmOnly').addEventListener('change', e => { libTmOnly = e.target.checked; renderLibrary(); });
+    $('btnTmIdeas').addEventListener('click', () => {
+      pushUndo('Idées Thermomix');
+      let n = 0;
+      ['lunch', 'dinner'].forEach(t => TM_STARTER[t].forEach(x => {
+        if (state.library[t].some(y => norm(y.name) === norm(x.name))) return;
+        state.library[t].push(normLib([Object.assign({ tags: ['thermomix'] }, x)])[0]); n++;
+      }));
+      save(); renderLibrary(); renderRules(); refreshAllInfo();
+      if (n) toast(n + ' idées Thermomix ajoutées 🍲'); else { undoStack.pop(); updateUndoButton(); toast('Ces idées sont déjà dans vos listes'); }
+    });
   }
+  // Idées de départ (plats génériques, quantités pour 4 personnes) : à compléter avec vos recettes Cookidoo
+  const TM_STARTER = {
+    lunch: [
+      { name: 'Velouté de carottes au cumin', min: 25, ing: ['600 g carottes', '1 oignon', '1 pomme de terre', 'cumin', '20 cl crème'] },
+      { name: 'Soupe poireaux-pommes de terre', min: 25, ing: ['3 poireaux', '3 pommes de terre', '1 oignon', '20 cl crème'] },
+      { name: 'Quiche lorraine (pâte maison)', min: 50, ing: ['250 g farine', '125 g beurre', '200 g lardons', '3 oeufs', '20 cl crème'] },
+      { name: 'Houmous et crudités', min: 10, prep: 'veille', ing: ['400 g pois chiches', '2 citrons', '1 gousse d\'ail', 'tahini', '2 carottes', '1 concombre'] },
+      { name: 'Risotto crémeux aux champignons', min: 30, ing: ['300 g riz arborio', '300 g champignons', '1 oignon', '1 l bouillon', '60 g parmesan'] }
+    ],
+    dinner: [
+      { name: 'Velouté de potiron', min: 25, ing: ['800 g potiron', '1 oignon', '20 cl crème', '1 l bouillon'] },
+      { name: 'Poulet curry coco et riz', min: 35, ing: ['600 g blanc de poulet', '40 cl lait de coco', 'curry', '1 oignon', '300 g riz'] },
+      { name: 'Pâtes sauce bolognaise maison', two: true, min: 40, prep: 'dimanche', ing: ['500 g viande hachée', '800 g tomates concassées', '1 oignon', '1 carotte', '400 g pâtes'] },
+      { name: 'Poisson vapeur et purée maison', min: 30, ing: ['4 pavés de cabillaud', '1 kg pommes de terre', '20 cl lait', '30 g beurre'] },
+      { name: 'Gratin de légumes', min: 45, ing: ['2 courgettes', '2 carottes', '1 aubergine', '20 cl crème', '100 g gruyère râpé'] },
+      { name: 'Pizza maison (pâte faite la veille)', min: 40, prep: 'veille', ing: ['500 g farine', '1 sachet de levure', '500 g sauce tomate', '200 g mozzarella', '150 g jambon'] },
+      { name: 'Boulettes de viande sauce tomate', min: 40, ing: ['500 g viande hachée', '1 oignon', '1 oeuf', '500 g sauce tomate', '300 g semoule'] },
+      { name: 'Dahl de lentilles corail', min: 30, ing: ['300 g lentilles corail', '40 cl lait de coco', '1 oignon', 'curry', '300 g riz'] }
+    ]
+  };
 
   // ---------- Règles (étiquettes) ----------
   function allTags() {
@@ -1257,7 +1438,7 @@
     pushUndo('Remplissage automatique');
 
     // Réserves par type de repas : bibliothèque du type, sinon l'autre, sinon idées intégrées (« à éviter » exclus)
-    const fallback = poolFor('lunch').map(n => ({ name: n, two: false, fav: false, tags: [], ing: [] }));
+    const fallback = poolFor('lunch').map(n => ({ name: n, two: false, fav: false, tags: [], ing: [], url: '', min: 0, prep: '', note: '' }));
     const pools = {};
     ['lunch', 'dinner'].forEach(t => {
       const other = t === 'lunch' ? 'dinner' : 'lunch';
@@ -1333,8 +1514,15 @@
       return -1;
     };
     // Du plus strict (jamais vu cette semaine) au plus souple (n'importe quel plat)
-    const draw = (type, nearArr) => {
+    const quickOk = item => item.min > 0 && item.min <= state.options.quickMax;
+    const draw = (type, nearArr, wantQuick) => {
       const near = new Set(nearArr);
+      if (wantQuick) {   // semaine chargée : on cherche d'abord un plat rapide pas encore vu
+        for (let level = 0; level <= 1; level++) {
+          const i = bags[type].map((it, k) => k).reverse().find(k => quickOk(bags[type][k]) && canUse(bags[type][k], near, level));
+          if (i !== undefined) return bags[type].splice(i, 1)[0];
+        }
+      }
       for (let level = 0; level <= 3; level++) {
         let i = findIdx(bags[type], near, level);
         if (i === -1) { bags[type] = makeBag(type); i = findIdx(bags[type], near, level); }
@@ -1357,7 +1545,7 @@
         // À éviter : les 2 derniers plats du même type + le déjeuner du même jour (pour le dîner)
         const near = recent[type].slice();
         if (type === 'dinner') { const l = getMeal(di, 'lunch').name.trim(); if (l) near.push(norm(l)); }
-        item = draw(type, near);
+        item = draw(type, near, state.options.quickWeek && di < 5);
         countPlaced(item);
       }
       pushRecent(item.name);
@@ -1436,6 +1624,30 @@
   }
   const singularKey = n => norm(n).replace(/\s+/g, ' ').replace(/[sx]$/, '');
 
+  // Ingrédients déjà à la maison (non ajoutés aux courses)
+  function inPantry(raw) {
+    const p = parseIngredient(raw);
+    if (!p) return false;
+    const n = singularKey(p.name);
+    return state.options.pantry.some(x => {
+      const k = singularKey(x);
+      return k && (n === k || n.startsWith(k + ' ') || n.endsWith(' ' + k));
+    });
+  }
+  function renderPantry() {
+    const ul = $('pantryList');
+    if (!ul) return;
+    ul.innerHTML = '';
+    const list = state.options.pantry;
+    list.forEach((x, i) => {
+      const li = el('li', 'flex items-center gap-1 bg-cream-100 border border-cream-200 rounded-full pl-3 pr-1 py-0.5 text-xs');
+      li.appendChild(el('span', '', x));
+      li.appendChild(iconBtn('fa-solid fa-xmark', 'Retirer', 'text-sage-400 hover:text-terra-600 !w-5 !h-5',
+        () => { list.splice(i, 1); save(); renderPantry(); if (state.options.autoShop) buildShopping(true); }));
+      ul.appendChild(li);
+    });
+    if (!list.length) ul.appendChild(el('li', 'text-xs italic text-sage-500', 'Rien pour l\'instant (ex : sel, poivre, farine, œufs, bouillon).'));
+  }
   function addIngredient(agg, raw) {
     const p = parseIngredient(raw);
     if (!p) return;
@@ -1608,7 +1820,7 @@
       }
       if (!ings || !ings.length) { if (!unknown.includes(name)) unknown.push(name); return; }
       dishes++;
-      ings.forEach(s => addIngredient(agg, s));
+      ings.forEach(s => { if (!inPantry(s)) addIngredient(agg, s); });
     }));
     const noIng = unknown.length;
 
@@ -2025,6 +2237,7 @@
     });
   }
 
+  const TM_SVG = '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z" fill="currentColor"/><rect x="3" y="8.5" width="18" height="3" rx="1.5" fill="currentColor" opacity=".7"/><path d="M9 3c0 1.5 1.5 1.5 1.5 3M13.5 3c0 1.5 1.5 1.5 1.5 3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
   function buildPlanningPage(sep) {
     const o = state.options, w = wk(), start = fromISO(state.weekStart), meals = visibleMeals();
     const port = o.orientation === 'portrait';
@@ -2061,7 +2274,12 @@
           cell.appendChild(el('div', 'p-out', 'Dehors (restaurant / invité)'));
         } else {
           const data = getMeal(di, m.key);
-          if (data.name.trim()) cell.appendChild(el('div', 'p-name', data.name));
+          if (data.name.trim()) {
+            const nm = el('div', 'p-name', data.name);
+            const lit = (m.key === 'lunch' || m.key === 'dinner') ? findLibItem(data.name.trim(), m.key) : null;
+            if (isTM(lit)) { const ic = el('span', 'p-tm'); ic.innerHTML = TM_SVG; nm.appendChild(ic); }
+            cell.appendChild(nm);
+          }
           else { cell.appendChild(el('div', 'p-blank')); cell.appendChild(el('div', 'p-blank')); }   // lignes à remplir à la main
           if (data.note.trim()) cell.appendChild(el('div', 'p-note', data.note));
         }
@@ -2093,6 +2311,13 @@
     const notesBox = el('div', 'p-box');
     const nh = el('h4'); nh.appendChild(el('i', 'fa-solid fa-pen-to-square')); nh.append('Notes');
     notesBox.appendChild(nh);
+    const pr = prepReminders();
+    if (pr.length) {
+      const pb = el('div', 'p-prep');
+      pr.slice(0, 4).forEach(t => pb.appendChild(el('div', '', '🥣 ' + t)));
+      if (pr.length > 4) pb.appendChild(el('div', '', '… et ' + (pr.length - 4) + ' autre(s)'));
+      notesBox.appendChild(pb);
+    }
     notesBox.appendChild(el('div', 'p-notes', w.notes));
     foot.appendChild(notesBox);
     sheet.appendChild(foot);
@@ -2170,6 +2395,40 @@
     $('selOrient').value = o.orientation;
     $('optPeople').value = o.people;
     $('optAutoShop').checked = !!o.autoShop;
+    $('optQuick').checked = !!o.quickWeek;
+    $('optQuickMax').value = o.quickMax;
+  }
+  function renderStats() {
+    const box = $('statsBox');
+    if (!box) return;
+    const count = {}, now = new Date();
+    let total = 0, tm = 0, monthTotal = 0, monthTm = 0;
+    Object.keys(state.weeks).forEach(iso => {
+      const w = state.weeks[iso];
+      Object.keys(w.meals).forEach(k => {
+        const [d, type] = k.split('-');
+        const m = w.meals[k];
+        if ((type !== 'lunch' && type !== 'dinner') || !m || m.rest || !m.name.trim()) return;
+        const it = findLibItem(m.name.trim(), type), day = addDays(fromISO(iso), Number(d));
+        total++;
+        const isT = isTM(it);
+        if (isT) tm++;
+        if (day.getFullYear() === now.getFullYear() && day.getMonth() === now.getMonth()) { monthTotal++; if (isT) monthTm++; }
+        const key = m.name.trim();
+        count[key] = count[key] || { n: 0, tm: isT };
+        count[key].n++;
+      });
+    });
+    box.innerHTML = '';
+    if (!total) { box.appendChild(el('p', 'text-sm italic text-sage-500', 'Les statistiques apparaîtront quand vous aurez rempli quelques semaines.')); return; }
+    const p1 = el('p', 'text-sm', '');
+    p1.append('Ce mois-ci : ', el('b', '', monthTm + ' repas 🍲 Thermomix'), ' sur ' + monthTotal + ' · Depuis le début : ', el('b', '', tm + ''), ' sur ' + total + '.');
+    box.appendChild(p1);
+    const top = Object.keys(count).sort((a, b) => count[b].n - count[a].n || a.localeCompare(b, 'fr')).slice(0, 5);
+    box.appendChild(el('p', 'text-xs font-bold text-sage-600 mt-3', 'Les plats préférés de la famille'));
+    const ol = el('ol', 'text-sm list-decimal pl-5 mt-1 space-y-0.5');
+    top.forEach(n => ol.appendChild(el('li', '', n + (count[n].tm ? ' 🍲' : '') + ' · ' + count[n].n + ' fois')));
+    box.appendChild(ol);
   }
   function renderAll() {
     wk();
@@ -2182,6 +2441,8 @@
     renderRules();
     renderHistory();
     renderDecoUi();
+    renderStats();
+    renderPantry();
     updateUndoButton();
   }
   function setWeek(date) {
@@ -2643,6 +2904,20 @@
         save();
         if (key === 'breakfast' || key === 'snack' || key === 'leftoverLunch') renderPlanner();
       }));
+    $('optQuick').addEventListener('change', e => { state.options.quickWeek = e.target.checked; save(); });
+    $('optQuickMax').addEventListener('change', e => {
+      const n = Math.max(5, Math.min(180, parseInt(e.target.value, 10) || 30));
+      e.target.value = n; state.options.quickMax = n; save();
+    });
+    $('pantryForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const v = $('pantryInput').value.trim().slice(0, 40);
+      if (!v) return;
+      if (!state.options.pantry.some(x => norm(x) === norm(v))) state.options.pantry.push(v);
+      $('pantryInput').value = '';
+      save(); renderPantry();
+      if (state.options.autoShop) buildShopping(true);
+    });
     $('optAutoShop').addEventListener('change', e => {
       state.options.autoShop = e.target.checked; save();
       if (e.target.checked) buildShopping(true);
